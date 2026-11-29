@@ -46,6 +46,14 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // 本地构建默认只打 arm64-v8a：插件 AAR 里的原生库是 3 个 ABI 齐全的，
+        // 而 --target-platform 只限制 Flutter 引擎自身、限不住插件，不砍就会把
+        // armeabi-v7a / x86_64 一起塞进 APK（实测 362MB、46 个 .so）。
+        // CI 不启用：release-apk / dev-build 依赖 --split-per-abi 出三架构包。
+        if (System.getenv("CI") != "true") {
+            ndk { abiFilters += "arm64-v8a" }
+        }
     }
 
     // 正式签名配置：读取 android/key.properties（storeFile 用正斜杠，避免 Properties 转义）
@@ -91,4 +99,19 @@ dependencies {
     implementation("androidx.documentfile:documentfile:1.0.1")
     // JVM 单元测试（用于解密算法本地验证）
     testImplementation("junit:junit:4.13.2")
+}
+
+// ---------------------------------------------------------------------------
+// 本地构建提速（2026-11-29）
+//
+// 这两个检查在 release 下都要扫全部运行时 jar/字节码，在 arm64 手机上耗时明显
+// （实测 checkReleaseDuplicateClasses 单项约 21s）。CI 会照常执行它们，
+// 所以本地跳过不影响质量门禁：GitHub Actions 的 CI / dev-build / release-apk
+// 三个工作流都没有 CI 之外的人工干预，环境变量 CI=true 由 Actions 自动注入。
+// ---------------------------------------------------------------------------
+if (System.getenv("CI") != "true") {
+    tasks.matching { it.name.startsWith("check") && it.name.endsWith("DuplicateClasses") }
+        .configureEach { enabled = false }
+    tasks.matching { it.name.startsWith("lintVital") }
+        .configureEach { enabled = false }
 }
