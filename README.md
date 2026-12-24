@@ -4,7 +4,7 @@
 [![Latest Release](https://img.shields.io/github/v/release/Starsky16/FormatFactory?label=Download)](https://github.com/Starsky16/FormatFactory/releases/latest)
 [![License](https://img.shields.io/github/license/Starsky16/FormatFactory)](LICENSE)
 
-一款 Android 上的"格式工厂"：把视频、音频、图片转换成你想要的格式；还能把网易云/QQ音乐/酷狗下载的**加密音乐还原成普通格式**、把 B 站客户端缓存的视频**无损合并成普通 MP4**。全部处理都在手机本地完成、**不联网也不上传**——**发布版**未申请 `INTERNET` 权限（`android/app/src/main/AndroidManifest.xml` 与本项目全部依赖的清单里均无该声明，可自行核查；`debug`/`profile` 开发构建按 Flutter 模板默认带此权限，与发布版无关）。
+一款 Android 上的"格式工厂"：把视频、音频、图片转换成你想要的格式；还能把网易云/QQ音乐/酷狗下载的**加密音乐还原成普通格式**、把 B 站客户端缓存的视频**无损合并成普通 MP4**。全部处理都在手机本地完成、**不联网也不上传**——应用未申请 `INTERNET` 权限（`android/app/src/main/AndroidManifest.xml` 与本项目全部依赖的清单里均无该声明，可自行核查；debug 构建同样没有该权限）。
 
 ## 🤖 AI 辅助声明
 
@@ -17,9 +17,9 @@
 
 | 安装包 | 适用设备 |
 |---|---|
-| `app-arm64-v8a-release.apk` | 2017 年后的主流手机（**推荐**） |
-| `app-armeabi-v7a-release.apk` | 老款 32 位手机 |
-| `app-x86_64-release.apk` | Android 模拟器 / x86 平板 |
+| `format-factory-<版本>-arm64-v8a.apk` | 2017 年后的主流手机（**推荐**） |
+| `format-factory-<版本>-armeabi-v7a.apk` | 老款 32 位手机 |
+| `format-factory-<版本>-x86_64.apk` | Android 模拟器 / x86 平板 |
 
 - 系统要求：**Android 7.0（API 24）及以上**（FFmpeg 底层库要求，无法更低）
 - 下载后直接点开 APK 安装；若提示"未知来源"，请在系统弹窗中允许本次安装
@@ -115,8 +115,7 @@ B 站缓存放在 `Android/data/tv.danmaku.bili/download`（部分版本为 `And
 
 想参与开发、自己构建或了解内部结构，请看 **[CONTRIBUTING.md](CONTRIBUTING.md)**（分支约定、开发环境与验证命令、项目结构、怎么加一种转码格式、提交信息风格）；安全问题请按 [SECURITY.md](SECURITY.md) 处理。
 
-**技术栈**：Flutter 3.x · Material 3 · Riverpod · FFmpeg（`ffmpeg_kit_flutter_new`）· SQLite ｜ minSdk 24 / targetSdk 36
+**技术栈**：Kotlin 2.4 · Jetpack Compose / Material 3 · ViewModel + StateFlow + Koin · Room · FFmpeg（`ffmpeg-kit-full-gpl 2.2.1`）｜ minSdk 24 / targetSdk 36
 
 **致谢**
-[FFmpeg](https://ffmpeg.org/) · [ffmpeg_kit_flutter_new](https://pub.dev/packages/ffmpeg_kit_flutter_new) · [Flutter](https://flutter.dev/) · 脱壳算法参考 [ncmdump](https://github.com/taurusxin/ncmdump) / [ncm2mp3-js](https://github.com/LingBrian/ncm2mp3-js) / [kugou-audio-unlock](https://github.com/onavcn/kugou-audio-unlock)（MIT）
-
+[FFmpeg](https://ffmpeg.org/) · [ffmpeg-kit](https://github.com/arthenica/ffmpeg-kit) · [Jetpack Compose](https://developer.android.com/jetpack/compose) · 脱壳算法参考 [ncmdump](https://github.com/taurusxin/ncmdump) / [ncm2mp3-js](https://github.com/LingBrian/ncm2mp3-js) / [kugou-audio-unlock](https://github.com/onavcn/kugou-audio-unlock)（MIT）

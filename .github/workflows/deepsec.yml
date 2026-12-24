@@ -7,9 +7,9 @@ name: DeepSec
 #
 # 扫描范围说明（重要，别被"全绿"误导）—— 实测本机 DeepSec 核心 CLI 支持的扩展名：
 #   .py .js .mjs .cjs .ts .tsx .jsx .java .go .rb .php .cs .rs .yaml .yml .json
-# 也就是说本工作流实际只覆盖仓库里的 JSON / YAML / 少量工具脚本（pubspec、manifest、
-# .github/ 下的工作流等）。**Dart 与 Kotlin 都不在支持范围内**，lib/ 与 android/ 的
-# 业务代码不会被扫描，Dart 侧仍靠 flutter analyze + flutter test + 人工审查兜底。
+# 也就是说本工作流实际只覆盖仓库里的 JSON / YAML / 少量工具脚本（Python 图标脚本、
+# manifest、.github/ 下的工作流等）。**Kotlin 源码不在支持范围内**，android/app/src 下的
+# 业务代码不会被扫描；Kotlin 侧仍靠 `./gradlew :app:testDebugUnitTest` + 人工审查兜底。
 #
 # CI 检出的是 git 跟踪的文件，因此本地被 gitignore 的目录（build/、.dart_tool/、
 # android/tools/ref/ 等）不会参与扫描，无需额外忽略配置。

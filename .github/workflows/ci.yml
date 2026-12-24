@@ -13,21 +13,19 @@ permissions:
 
 jobs:
   check:
-    name: flutter analyze & test
+    name: gradle unit tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - uses: subosito/flutter-action@v2
+      - uses: actions/setup-java@v4
         with:
-          channel: stable
-          cache: true
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
 
-      - name: Resolve dependencies
-        run: flutter pub get
+      - uses: gradle/actions/setup-gradle@v4
 
-      - name: Static analysis
-        run: flutter analyze
-
-      - name: Widget tests
-        run: flutter test
+      - name: Unit tests
+        working-directory: android
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
