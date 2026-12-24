@@ -29,7 +29,9 @@ val devBuild = System.getenv("DEV_BUILD") == "true"
 
 android {
     namespace = "com.starksky16.formatfactory"
-    compileSdk = 36
+    // Compose BOM 2026.12 / lifecycle 2.11 / core 1.19 等依赖要求 compileSdk >= 37；
+    // targetSdk 仍保持 36（不改运行时行为），minSdk 24（FFmpeg 硬底线）。
+    compileSdk = 37
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
