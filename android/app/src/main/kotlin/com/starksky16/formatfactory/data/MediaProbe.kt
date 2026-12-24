@@ -1,6 +1,6 @@
 package com.starksky16.formatfactory.data
 
-import com.arthenica.ffmpegkit.FFprobeKit
+import com.antonkarpenko.ffmpegkit.FFprobeKit
 import com.starksky16.formatfactory.domain.MediaInfo
 import org.json.JSONObject
 

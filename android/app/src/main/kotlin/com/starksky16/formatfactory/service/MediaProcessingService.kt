@@ -23,7 +23,7 @@ class MediaProcessingService : Service() {
         running = true
         val title = intent?.getStringExtra(EXTRA_TITLE) ?: "格式工厂"
         val text = intent?.getStringExtra(EXTRA_TEXT) ?: "准备转换…"
-        ensureChannel()
+        ensureChannel(this)
         val notification = buildNotification(this, title, text)
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {

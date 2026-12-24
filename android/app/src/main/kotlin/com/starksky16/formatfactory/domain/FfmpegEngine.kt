@@ -1,10 +1,11 @@
 package com.starksky16.formatfactory.domain
 
-import com.arthenica.ffmpegkit.FFmpegKit
-import com.arthenica.ffmpegkit.FFmpegKitConfig
+import com.antonkarpenko.ffmpegkit.FFmpegKit
+import com.antonkarpenko.ffmpegkit.FFmpegKitConfig
 import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.roundToLong
 
 /// FFmpeg 执行引擎：负责把"任务"翻译成一条 FFmpeg 命令，
 /// 并校验底层 FFmpeg 二进制是否就绪。
@@ -289,7 +290,7 @@ object FfmpegEngine {
 
     /// 秒数 -> 命令参数文本：整数不带小数点，小数保留 2 位。
     private fun num(v: Double): String {
-        if (v == v.roundToDouble()) return v.roundToLong().toString()
+        if (v == Math.round(v).toDouble()) return v.roundToLong().toString()
         return String.format(Locale.US, "%.2f", v)
     }
 
