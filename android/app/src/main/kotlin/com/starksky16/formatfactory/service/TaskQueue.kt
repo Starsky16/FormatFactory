@@ -12,6 +12,7 @@ import com.starksky16.formatfactory.data.StorageRepository
 import com.starksky16.formatfactory.data.UnlockRepository
 import com.starksky16.formatfactory.domain.ConvertTask
 import com.starksky16.formatfactory.domain.FfmpegEngine
+import com.starksky16.formatfactory.domain.SettingKey
 import com.starksky16.formatfactory.domain.TaskStatus
 import com.starksky16.formatfactory.domain.mergeUnlockResult
 import com.starksky16.formatfactory.domain.resetForRetry
@@ -243,7 +244,7 @@ class TaskQueue(
         patch(task.id) { x ->
             x.copy(
                 settings = x.settings.copy(
-                    values = x.settings.values + com.starksky16.formatfactory.domain.SettingKey.VIDEO_ENCODER to label
+                    values = x.settings.values + (SettingKey.VIDEO_ENCODER to label)
                 )
             )
         }
