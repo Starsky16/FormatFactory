@@ -1,8 +1,8 @@
 package com.starksky16.formatfactory.di
 
-import com.starksky16.formatfactory.data.AppDatabase
 import com.starksky16.formatfactory.data.AppPrefs
 import com.starksky16.formatfactory.data.FileStore
+import com.starksky16.formatfactory.data.HistorySqliteOpenHelper
 import com.starksky16.formatfactory.data.HistoryRepository
 import com.starksky16.formatfactory.data.ManagePermission
 import com.starksky16.formatfactory.data.StorageRepository
@@ -19,8 +19,8 @@ val appModule = module {
     single { FileStore(androidContext(), get(), get()) }
     single { AppPrefs(androidContext()) }
     single { UnlockRepository() }
-    single { AppDatabase.create(androidContext()) }
-    single { HistoryRepository(get<AppDatabase>().historyDao()) }
+    single { HistorySqliteOpenHelper(androidContext()) }
+    single { HistoryRepository(get()) }
     single { ForegroundNotifier(androidContext(), get()) }
     single {
         TaskQueue(
