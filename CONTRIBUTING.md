@@ -27,7 +27,7 @@
 ```
 android/app/src/main/kotlin/com/starksky16/formatfactory/
 ├── domain/     领域模型、格式预设表（formats_*_data）、FFmpeg 命令拼装、B站缓存扫描、压缩/分段计算
-├── data/       Room 历史库、SharedPreferences 设置、FileStore 输出策略、存储/权限/脱壳/媒体探测
+├── data/       SQLite 历史库、SharedPreferences 设置、FileStore 输出策略、存储/权限/脱壳/媒体探测
 ├── service/    任务队列（StateFlow）、前台保活服务与通知
 ├── di/         Koin 依赖图
 ├── ui/         Jetpack Compose Material3 页面

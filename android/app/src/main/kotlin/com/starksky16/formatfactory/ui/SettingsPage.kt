@@ -94,7 +94,7 @@ private const val LICENSE_TEXT = """本项目以 GPL-3.0 开源（仓库见 READ
 · Jetpack Compose（Material 3）/ AndroidX
 · FFmpeg（内置 full-gpl 版，含 x264/x265 等）
 · ffmpeg-kit-full-gpl（FFmpegKit 活跃维护 fork）
-· Koin / Room / DocumentFile
+· Koin / AndroidX SQLite / DocumentFile
 · kotlinx-coroutines
 
 脱壳算法参考（均 MIT）：

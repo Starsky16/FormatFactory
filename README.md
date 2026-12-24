@@ -115,7 +115,7 @@ B 站缓存放在 `Android/data/tv.danmaku.bili/download`（部分版本为 `And
 
 想参与开发、自己构建或了解内部结构，请看 **[CONTRIBUTING.md](CONTRIBUTING.md)**（分支约定、开发环境与验证命令、项目结构、怎么加一种转码格式、提交信息风格）；安全问题请按 [SECURITY.md](SECURITY.md) 处理。
 
-**技术栈**：Kotlin 2.4 · Jetpack Compose / Material 3 · ViewModel + StateFlow + Koin · Room · FFmpeg（`ffmpeg-kit-full-gpl 2.2.1`）｜ minSdk 24 / targetSdk 36
+**技术栈**：Kotlin 2.4 · Jetpack Compose / Material 3 · ViewModel + StateFlow + Koin · SQLite ｜ FFmpeg（`ffmpeg-kit-full-gpl 2.2.1`）｜ minSdk 24 / targetSdk 36
 
 **致谢**
 [FFmpeg](https://ffmpeg.org/) · [ffmpeg-kit](https://github.com/arthenica/ffmpeg-kit) · [Jetpack Compose](https://developer.android.com/jetpack/compose) · 脱壳算法参考 [ncmdump](https://github.com/taurusxin/ncmdump) / [ncm2mp3-js](https://github.com/LingBrian/ncm2mp3-js) / [kugou-audio-unlock](https://github.com/onavcn/kugou-audio-unlock)（MIT）
