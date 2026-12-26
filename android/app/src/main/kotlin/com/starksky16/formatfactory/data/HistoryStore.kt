@@ -4,13 +4,16 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import androidx.core.database.sqlite.transaction
 import com.starksky16.formatfactory.domain.ConvertSettings
 import com.starksky16.formatfactory.domain.ConvertTask
 import com.starksky16.formatfactory.domain.HistoryEntry
 import com.starksky16.formatfactory.domain.MediaKind
 import com.starksky16.formatfactory.domain.SettingKey
 import com.starksky16.formatfactory.domain.TaskStatus
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /// 历史库表结构与旧 Flutter/sqflite 版完全一致（`history.db` / 表 `history`），
@@ -82,8 +85,7 @@ class HistorySqliteOpenHelper(context: Context) :
                 }
             }
             if (!hasTable || idNotNull != 0) return
-            db.beginTransaction()
-            try {
+            db.transaction {
                 db.execSQL(
                     """
                     CREATE TABLE history_new(
@@ -119,9 +121,6 @@ class HistorySqliteOpenHelper(context: Context) :
                 )
                 db.execSQL("DROP TABLE history")
                 db.execSQL("ALTER TABLE history_new RENAME TO history")
-                db.setTransactionSuccessful()
-            } finally {
-                db.endTransaction()
             }
         } catch (_: Exception) {
             // 修复失败不阻塞启动；读写侧均会容错
@@ -144,6 +143,12 @@ class HistoryRepository(private val helper: HistorySqliteOpenHelper) {
 
     /// 重新从数据库加载（保存/删除后调用）。
     suspend fun refresh() {
+        val list = withContext(Dispatchers.IO) { loadEntries() }
+        if (list != null) entries.value = list
+    }
+
+    /// 在 IO 线程读全表；读失败返回 null（保留现有内存列表）。
+    private fun loadEntries(): List<HistoryEntry>? {
         try {
             val list = mutableListOf<HistoryEntry>()
             helper.readableDatabase.rawQuery(
@@ -171,59 +176,66 @@ class HistoryRepository(private val helper: HistorySqliteOpenHelper) {
                     )
                 }
             }
-            entries.value = list
+            return list
         } catch (_: Exception) {
             // 异常时保留现有内存列表，不让历史页/启动崩溃
+            return null
         }
     }
 
     /// 保存一条任务记录（任务结束时调用）。
     suspend fun save(task: ConvertTask) {
-        try {
-            val settings = JSONObject()
-            for ((key, value) in task.settings.values) {
-                settings.put(key.jsonKey, value)
+        withContext(Dispatchers.IO) {
+            try {
+                val settings = JSONObject()
+                for ((key, value) in task.settings.values) {
+                    settings.put(key.jsonKey, value)
+                }
+                val values = ContentValues().apply {
+                    put("id", task.id)
+                    put("kind", task.kind.ordinal)
+                    put("input_name", task.inputName)
+                    put("input_path", task.inputPath)
+                    put("preset_id", task.presetId)
+                    put("preset_name", task.presetName)
+                    put("settings_json", settings.toString())
+                    put("output_path", task.outputPath)
+                    put("status", task.status.ordinal)
+                    put("progress", task.progress)
+                    put("created_at", task.createdAt)
+                    put("finished_at", System.currentTimeMillis())
+                    if (task.inputBytes != null) put("input_bytes", task.inputBytes) else putNull("input_bytes")
+                }
+                helper.writableDatabase.insertWithOnConflict(
+                    "history", null, values, SQLiteDatabase.CONFLICT_REPLACE,
+                )
+            } catch (_: Exception) {
+                // 历史写失败不阻塞主流程
             }
-            val values = ContentValues().apply {
-                put("id", task.id)
-                put("kind", task.kind.ordinal)
-                put("input_name", task.inputName)
-                put("input_path", task.inputPath)
-                put("preset_id", task.presetId)
-                put("preset_name", task.presetName)
-                put("settings_json", settings.toString())
-                put("output_path", task.outputPath)
-                put("status", task.status.ordinal)
-                put("progress", task.progress)
-                put("created_at", task.createdAt)
-                put("finished_at", System.currentTimeMillis())
-                if (task.inputBytes != null) put("input_bytes", task.inputBytes) else putNull("input_bytes")
-            }
-            helper.writableDatabase.insertWithOnConflict(
-                "history", null, values, SQLiteDatabase.CONFLICT_REPLACE,
-            )
-            refresh()
-        } catch (_: Exception) {
-            // 历史写失败不阻塞主流程
         }
+        refresh()
     }
 
     /// 删除一条历史并刷新列表。
     suspend fun remove(id: String) {
-        try {
-            helper.writableDatabase.delete("history", "id = ?", arrayOf(id))
-            refresh()
-        } catch (_: Exception) {
+        withContext(Dispatchers.IO) {
+            try {
+                helper.writableDatabase.delete("history", "id = ?", arrayOf(id))
+            } catch (_: Exception) {
+            }
         }
+        refresh()
     }
 
     /// 清空全部历史并刷新列表。
     suspend fun clearAll() {
-        try {
-            helper.writableDatabase.delete("history", null, null)
-            refresh()
-        } catch (_: Exception) {
+        withContext(Dispatchers.IO) {
+            try {
+                helper.writableDatabase.delete("history", null, null)
+            } catch (_: Exception) {
+            }
         }
+        refresh()
     }
 
     private fun parseSettings(jsonText: String): ConvertSettings {

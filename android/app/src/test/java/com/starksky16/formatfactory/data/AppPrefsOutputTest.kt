@@ -74,4 +74,60 @@ class AppPrefsOutputTest {
             ),
         )
     }
+
+    /// 旧 Flutter SharedPreferences 的 `flutter.` 前缀键应迁到新设置。
+    @Test
+    fun flutterMigration_copiesPrefixedKeys() {
+        val written = mutableMapOf<String, Any>()
+        val old = mapOf<String, Any?>(
+            "flutter.picker.mode" to "manage",
+            "flutter.out.target" to "app",
+            "flutter.notify.enabled" to false,
+            "flutter.queue.concurrent" to 3,
+            "flutter.unrelated" to "x",
+        )
+        val count = migrateFlutterSettings(
+            old = old,
+            currentHas = { written.containsKey(it) },
+            putString = { k, v -> written[k] = v },
+            putBoolean = { k, v -> written[k] = v },
+            putInt = { k, v -> written[k] = v },
+        )
+        assertEquals(4, count)
+        assertEquals("manage", written["picker.mode"])
+        assertEquals("app", written["out.target"])
+        assertEquals(false, written["notify.enabled"])
+        assertEquals(3, written["queue.concurrent"])
+    }
+
+    /// 新设置里已有值时不被旧值覆盖（迁移只生效一次）。
+    @Test
+    fun flutterMigration_doesNotOverwriteExisting() {
+        val written = mutableMapOf<String, Any>("out.target" to "default")
+        val count = migrateFlutterSettings(
+            old = mapOf("flutter.out.target" to "app", "flutter.picker.mode" to "manage"),
+            currentHas = { written.containsKey(it) },
+            putString = { k, v -> written[k] = v },
+            putBoolean = { k, v -> written[k] = v },
+            putInt = { k, v -> written[k] = v },
+        )
+        assertEquals(1, count)
+        assertEquals("default", written["out.target"])
+        assertEquals("manage", written["picker.mode"])
+    }
+
+    /// 旧版三类输出键缺失时也能按需迁移（仅用于 resolveLegacyOutputTarget）。
+    @Test
+    fun flutterMigration_intFromStringOrNumber() {
+        val written = mutableMapOf<String, Any>()
+        val count = migrateFlutterSettings(
+            old = mapOf("flutter.queue.concurrent" to "4"),
+            currentHas = { written.containsKey(it) },
+            putString = { k, v -> written[k] = v },
+            putBoolean = { k, v -> written[k] = v },
+            putInt = { k, v -> written[k] = v },
+        )
+        assertEquals(1, count)
+        assertEquals(4, written["queue.concurrent"])
+    }
 }

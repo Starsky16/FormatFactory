@@ -2,6 +2,7 @@ package com.starksky16.formatfactory.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import com.starksky16.formatfactory.domain.MediaKind
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -51,11 +52,68 @@ fun resolveLegacyOutputTarget(
     return currentTarget ?: legacy ?: AppSettings.TARGET_DEFAULT
 }
 
+/// 从旧 Flutter 版 SharedPreferences 一次性迁移设置。
+///
+/// 旧版 `shared_preferences` 插件在 Android 上写入独立的 `FlutterSharedPreferences`
+/// 文件，且所有 key 带 `flutter.` 前缀。这里按 key 逐个拷贝（新文件里已有的 key 不覆盖，
+/// 保证迁移只生效一次、之后用户改的新值不会被旧值顶回去）。
+///
+/// 返回实际迁移的 key 数量（纯逻辑，便于单测用 Map 注入）。
+fun migrateFlutterSettings(
+    old: Map<String, Any?>,
+    currentHas: (String) -> Boolean,
+    putString: (String, String) -> Unit,
+    putBoolean: (String, Boolean) -> Unit,
+    putInt: (String, Int) -> Unit,
+): Int {
+    var count = 0
+    fun string(key: String) {
+        val v = old["flutter.$key"] as? String ?: return
+        if (!currentHas(key)) {
+            putString(key, v)
+            count++
+        }
+    }
+    fun bool(key: String) {
+        val v = old["flutter.$key"] as? Boolean ?: return
+        if (!currentHas(key)) {
+            putBoolean(key, v)
+            count++
+        }
+    }
+    fun int(key: String) {
+        val v = old["flutter.$key"]
+        val n = when (v) {
+            is Number -> v.toInt()
+            is String -> v.toIntOrNull()
+            else -> null
+        } ?: return
+        if (!currentHas(key)) {
+            putInt(key, n)
+            count++
+        }
+    }
+    string("picker.mode")
+    string("out.picker")
+    string("out.target")
+    // 旧版三类输出设置的兼容键，交给 resolveLegacyOutputTarget 判定
+    string("out.video")
+    string("out.audio")
+    string("out.image")
+    bool("notify.enabled")
+    int("queue.concurrent")
+    return count
+}
+
 /// 应用设置持久化（SharedPreferences + StateFlow，原 Dart AppSettingsNotifier）。
 class AppPrefs(context: Context) {
 
     private val prefs: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    init {
+        migrateFromFlutter(context)
+    }
 
     private val _settings = MutableStateFlow(readSettings())
 
@@ -74,6 +132,26 @@ class AppPrefs(context: Context) {
         notificationsEnabled = prefs.getBoolean(KEY_NOTIFY, true),
         concurrentTasks = prefs.getInt(KEY_CONCURRENT, 1),
     )
+
+    /// 把旧 Flutter 版设置迁到新文件（一次性；失败不影响启动）。
+    private fun migrateFromFlutter(context: Context) {
+        try {
+            val old = context.getSharedPreferences(FLUTTER_PREFS_NAME, Context.MODE_PRIVATE).all
+            if (old.isEmpty()) return
+            val editor = prefs.edit()
+            var changed = 0
+            migrateFlutterSettings(
+                old = old,
+                currentHas = { prefs.contains(it) },
+                putString = { k, v -> editor.putString(k, v); changed++ },
+                putBoolean = { k, v -> editor.putBoolean(k, v); changed++ },
+                putInt = { k, v -> editor.putInt(k, v); changed++ },
+            )
+            if (changed > 0) editor.apply()
+        } catch (_: Exception) {
+            // 迁移失败不阻塞启动，用默认值即可
+        }
+    }
 
     /// 切换读取文件方式：'saf' / 'manage'。
     fun setPickerMode(mode: String) {
@@ -109,17 +187,18 @@ class AppPrefs(context: Context) {
     /// 与 Dart 的 _persist() 对齐：每次改动写回全部五个键。
     private fun persist() {
         val s = _settings.value
-        prefs.edit()
-            .putString(KEY_PICKER, s.pickerMode)
-            .putString(KEY_DIR_PICKER, s.dirPickerMode)
-            .putString(KEY_OUT_TARGET, s.outputTarget)
-            .putBoolean(KEY_NOTIFY, s.notificationsEnabled)
-            .putInt(KEY_CONCURRENT, s.concurrentTasks)
-            .apply()
+        prefs.edit {
+            putString(KEY_PICKER, s.pickerMode)
+            putString(KEY_DIR_PICKER, s.dirPickerMode)
+            putString(KEY_OUT_TARGET, s.outputTarget)
+            putBoolean(KEY_NOTIFY, s.notificationsEnabled)
+            putInt(KEY_CONCURRENT, s.concurrentTasks)
+        }
     }
 
     companion object {
         private const val PREFS_NAME = "formatfactory_settings"
+        private const val FLUTTER_PREFS_NAME = "FlutterSharedPreferences"
 
         private const val KEY_PICKER = "picker.mode"
         private const val KEY_DIR_PICKER = "out.picker"
