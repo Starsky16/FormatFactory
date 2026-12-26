@@ -93,7 +93,7 @@ class KgmUnlocker {
                         if (n <= 0) break
                         for (i in 0 until n) {
                             val v = decryptByte(buf[i].toInt(), fileKey, offset + i)
-                            buf[i] = (if (isVpr) v xor (KgmTables.VPRKEY[(offset + i) % 17].toInt() and 0xff) else v).toByte()
+                            buf[i] = (if (isVpr) v xor (KgmTables.VPRKEY[(offset + i) % 17] and 0xff) else v).toByte()
                         }
                         if (out == null) {
                             val head = buf.copyOf(4)

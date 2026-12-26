@@ -1,45 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application
-        android:label="格式工厂"
-        android:name="${applicationName}"
-        android:requestLegacyExternalStorage="true"
-        android:icon="@mipmap/ic_launcher">
-        <activity
-            android:name=".MainActivity"
-            android:exported="true"
-            android:launchMode="singleTop"
-            android:taskAffinity=""
-            android:theme="@style/LaunchTheme"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
-            android:hardwareAccelerated="true"
-            android:windowSoftInputMode="adjustResize">
-            <!-- Specifies an Android theme to apply to this Activity as soon as
-                 the Android process has started. This theme is visible to the user
-                 while the Flutter UI initializes. After that, this theme continues
-                 to determine the Window background behind the Flutter UI. -->
-            <meta-data
-              android:name="io.flutter.embedding.android.NormalTheme"
-              android:resource="@style/NormalTheme"
-              />
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
-            </intent-filter>
-        </activity>
-        <!-- Don't delete the meta-data below.
-             This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
-        <meta-data
-            android:name="flutterEmbedding"
-            android:value="2" />
-        <!-- flutter_foreground_task 前台服务（保持转码进程存活）。
-             mediaProcessing：Android 15+ 专为视频转码设计的类型；dataSync 兜底老系统。
-             Android 15/16 对 dataSync 转码类场景限制收紧（实测挂后台进程被冻结） -->
-        <service
-            android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
-            android:foregroundServiceType="dataSync|mediaProcessing"
-            android:exported="false" />
-    </application>
-    <!-- ===== 读取文件方式 = "文件管理权限"时使用 ===== -->
+
+    <!-- ===== 读取文件方式为“文件管理权限”时使用 ===== -->
     <!-- Android 10 及以下：经典读写权限（READ 给到 API 32，兼容 Android 9/10 全盘浏览） -->
     <uses-permission
         android:name="android.permission.READ_EXTERNAL_STORAGE"
@@ -47,9 +9,10 @@
     <uses-permission
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
-    <!-- Android 11+：所有文件访问（需要用户去系统设置里手动开启） -->
+    <!-- Android 11+：所有文件访问（需要用户手动去系统设置开启） -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
-    <!-- ===== 前台服务：后台转码时保活 + 通知进度 ===== -->
+
+    <!-- ===== 前台服务：后台转码保活 + 通知进度 ===== -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <!-- Android 15+ 的 mediaProcessing 类型（转码专用）需要 -->
@@ -57,15 +20,42 @@
     <!-- Android 13+ 显示通知需要 -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Required to query activities that can process text, see:
-         https://developer.android.com/training/package-visibility and
-         https://developer.android.com/reference/android/content/Intent#ACTION_PROCESS_TEXT.
+    <application
+        android:name=".FormatFactoryApp"
+        android:label="格式工厂"
+        android:requestLegacyExternalStorage="true"
+        android:icon="@mipmap/ic_launcher">
 
-         In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
-    <queries>
-        <intent>
-            <action android:name="android.intent.action.PROCESS_TEXT"/>
-            <data android:mimeType="text/plain"/>
-        </intent>
-    </queries>
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/LaunchTheme">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 转码时保持进程存活并展示进度。
+             Android 15/16 对 dataSync 的转码场景限制收紧，API 35+ 启动时用 mediaProcessing。 -->
+        <service
+            android:name=".service.MediaProcessingService"
+            android:foregroundServiceType="dataSync|mediaProcessing"
+            android:exported="false" />
+
+        <!-- 分享产物用（替代 share_plus） -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+    </application>
 </manifest>

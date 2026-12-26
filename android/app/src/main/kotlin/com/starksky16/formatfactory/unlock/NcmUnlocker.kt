@@ -54,6 +54,9 @@ class NcmUnlocker {
                     keyData[i] = (keyData[i].toInt() xor 0x64).toByte()
                 }
                 val core = SecretKeySpec(CORE_KEY, "AES")
+                // NCM 格式规定密钥段用 AES-128-ECB 解密（ncmdump 同款做法），
+                // 属于格式本身的算法约束，不是自选加密方案，故抑制 lint 的 ECB 告警。
+                @Suppress("GetInstance")
                 val cipher = Cipher.getInstance("AES/ECB/NoPadding")
                 cipher.init(Cipher.DECRYPT_MODE, core)
                 val plainKey = cipher.doFinal(keyData)
@@ -115,10 +118,10 @@ class NcmUnlocker {
                             }
                             val outFile = File(destDir, uniqueName(destDir, src.nameWithoutExtension, ext))
                             output = RandomAccessFile(outFile, "rw")
-                            output?.setLength(0)
+                            output.setLength(0)
                             outputPath = outFile.absolutePath
                         }
-                        output?.write(buf, 0, n)
+                        output.write(buf, 0, n)
                     }
                 } catch (t: Throwable) {
                     // 失败收尾：删掉已创建的半成品（Dart 侧拿不到文件名，删不到）

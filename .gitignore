@@ -1,4 +1,4 @@
-# Miscellaneous
+# 通用
 *.class
 *.log
 *.pyc
@@ -12,69 +12,33 @@
 .swiftpm/
 migrate_working_dir/
 
-# IntelliJ related
+# IntelliJ / Android Studio
 *.iml
 *.ipr
 *.iws
 .idea/
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
-
-# Flutter/Dart/Pub related
-**/doc/api/
-**/ios/Flutter/.last_build_id
-.dart_tool/
-.flutter-plugins-dependencies
-.pub-cache/
-.pub/
-/build/
-/coverage/
-
-# Symbolication related
-app.*.symbols
-
-# Obfuscation related
-app.*.map.json
-
-# Android Studio will place build artifacts here
-/android/app/debug
-/android/app/profile
-/android/app/release
-# Gradle 在 android/ 下生成的报告（lint / problems report 等）
+# Gradle / Kotlin
+.gradle/
+.kotlin/
 /android/build/
-
-# Widget Preview related
-.widget_preview/
-
-# 构建日志
+/android/app/build/
 build_log*.txt
 build_log.txt
 unit_test_log*.txt
 ut_*.txt
-# Android 侧本地调试日志
-android/ut_log.txt
-android/ut_k.txt
-android/unit_test_log.txt
-# 通用日志与 Gradle/Kotlin 缓存日志（任意层级）
-*.log
 logs/
-.gradle/
-.kotlin/
 
+# Android Studio 本地生成
+/android/app/debug
+/android/app/profile
+/android/app/release
 
 # 参考源码本地克隆（体积大，仅开发参考不入库）
 android/tools/ref/qmc-js/
 android/tools/ref/kgm-py/
 
-
-# gradle/flutter 本地日志
-ut_*.txt
-unit_test_log*.txt
-
-# 本地环境与密钥（2026-09-13 补充；android/.gitignore 已覆盖 android/ 下的同名文件）
+# 本地环境与密钥（android/.gitignore 也已覆盖 android/ 下的同名文件）
 local.properties
 .env
 .env.*
@@ -82,5 +46,6 @@ local.properties
 *.keystore
 key.properties
 
-# pubspec.lock 随 PUB_HOSTED_URL 镜像环境变化（pub.dev↔flutter-io.cn），不入库
-pubspec.lock
+# Python
+__pycache__/
+*.pyo
