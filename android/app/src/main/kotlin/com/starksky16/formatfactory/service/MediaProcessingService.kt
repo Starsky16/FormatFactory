@@ -64,10 +64,18 @@ class MediaProcessingService : Service() {
         var running: Boolean = false
             private set
 
+        @Volatile
+        private var lastTitle: String = "格式工厂"
+
+        @Volatile
+        private var lastText: String = "准备转换…"
+
         fun start(context: Context) {
+            lastTitle = "格式工厂"
+            lastText = "准备转换…"
             val intent = Intent(context, MediaProcessingService::class.java).apply {
-                putExtra(EXTRA_TITLE, "格式工厂")
-                putExtra(EXTRA_TEXT, "准备转换…")
+                putExtra(EXTRA_TITLE, lastTitle)
+                putExtra(EXTRA_TEXT, lastText)
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(intent)
@@ -77,16 +85,37 @@ class MediaProcessingService : Service() {
             running = true
         }
 
+        /// 更新通知内容。
+        ///
+        /// 服务已在前台运行时直接 notify 已有通知（用 NotificationManagerCompat），不再
+        /// startService：Android 8+ 对后台应用 startService 有限制，应用在后台时会被拦，
+        /// 表现为进度通知停在初始文案不再刷新。通知尚未创建时（服务还没真正进入前台）
+        /// 才回退到 startService 触发一次 onStartCommand 重建通知。
         fun update(context: Context, title: String, text: String?) {
             if (!running) return
-            val intent = Intent(context, MediaProcessingService::class.java).apply {
-                putExtra(EXTRA_TITLE, title)
-                putExtra(EXTRA_TEXT, text ?: "")
-            }
+            lastTitle = title
+            lastText = text ?: ""
             try {
-                context.startService(intent)
+                val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                // activeNotifications 是 API 23+（minSdk 24）；getNotificationChannel 是
+                // API 26+，低版本没有通知通道，直接按“通知已存在”处理即可。
+                val channelReady = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+                    nm.getNotificationChannel(CHANNEL_ID) != null
+                if (channelReady && nm.activeNotifications.any { it.id == NOTIFY_ID }) {
+                    nm.notify(NOTIFY_ID, buildNotification(context, lastTitle, lastText))
+                } else {
+                    val intent = Intent(context, MediaProcessingService::class.java).apply {
+                        putExtra(EXTRA_TITLE, lastTitle)
+                        putExtra(EXTRA_TEXT, lastText)
+                    }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        context.startForegroundService(intent)
+                    } else {
+                        context.startService(intent)
+                    }
+                }
             } catch (_: Exception) {
-                // 后台更新服务失败时忽略，任务继续
+                // 更新通知失败时忽略，任务继续
             }
         }
 

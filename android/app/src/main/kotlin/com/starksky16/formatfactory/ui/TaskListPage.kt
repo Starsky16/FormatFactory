@@ -27,7 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Warning
@@ -67,7 +67,9 @@ import com.starksky16.formatfactory.domain.compressEffectText
 import com.starksky16.formatfactory.service.TaskQueue
 import java.io.File
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 
 /// 压缩任务的 presetId（与 Dart FfmpegEngine.compressPresetId 一致）。
@@ -128,10 +130,17 @@ fun TasksPage(modifier: Modifier = Modifier) {
                             if (!File(task.outputPath).exists()) {
                                 showSnack("文件不存在，可能已被删除")
                             } else {
-                                ShareHelper.shareFile(context, task.outputPath)
+                                if (!ShareHelper.shareFile(context, task.outputPath)) {
+                                    showSnack("分享失败")
+                                }
                             }
                         },
-                        onShowError = { errorDetail = buildErrorDetail(task) },
+                        onShowError = {
+                            // 读日志文件放 IO 线程，避免阻塞主线程
+                            scope.launch {
+                                errorDetail = withContext(Dispatchers.IO) { buildErrorDetail(task) }
+                            }
+                        },
                     )
                 }
             }
@@ -170,7 +179,7 @@ private fun EmptyTasks() {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(
-            imageVector = Icons.Default.List,
+            imageVector = Icons.AutoMirrored.Filled.List,
             contentDescription = null,
             modifier = Modifier.size(72.dp),
             tint = outline,
@@ -353,7 +362,7 @@ private fun TaskTile(
 
 /// 状态图标（Dart 的 schedule/autorenew/check_circle/error/cancel 换成等价核心图标）。
 private fun statusIcon(status: TaskStatus): ImageVector = when (status) {
-    TaskStatus.QUEUED -> Icons.Default.List
+    TaskStatus.QUEUED -> Icons.AutoMirrored.Filled.List
     TaskStatus.RUNNING -> Icons.Default.Refresh
     TaskStatus.SUCCEEDED -> Icons.Default.Check
     TaskStatus.FAILED -> Icons.Default.Warning

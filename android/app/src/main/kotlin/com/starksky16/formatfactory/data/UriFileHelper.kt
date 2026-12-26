@@ -49,23 +49,45 @@ object UriFileHelper {
 
 /// 分享文件（替代 share_plus 插件）。
 object ShareHelper {
-    fun shareFile(context: Context, path: String, mime: String = "*/*") {
+    /// 分享 [path] 指向的文件；成功返回 true，失败返回 false（调用方负责提示）。
+    ///
+    /// FileProvider 只覆盖 cache/files/external-files 与公共存储（见 file_paths.xml）；
+    /// 遇到其它路径（如 SD 卡、外置存储卷）时先复制一份到 cache 再分享，避免静默失败。
+    fun shareFile(context: Context, path: String, mime: String = "*/*"): Boolean {
         try {
-            val uri = androidx.core.content.FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.fileprovider",
-                File(path),
-            )
-            val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                type = mime
-                putExtra(android.content.Intent.EXTRA_STREAM, uri)
-                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            val file = File(path)
+            val uri = try {
+                fileProviderUri(context, file)
+            } catch (_: IllegalArgumentException) {
+                // 不在 FileProvider 声明的根下的路径：复制到 cache 再分享
+                val shareDir = File(context.cacheDir, "share").apply { mkdirs() }
+                val copy = File(shareDir, "share_${System.currentTimeMillis()}_${file.name}")
+                file.copyTo(copy, overwrite = true)
+                fileProviderUri(context, copy)
             }
-            val chooser = android.content.Intent.createChooser(intent, "分享文件").apply {
-                addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(chooser)
+            return sendShare(context, uri, mime)
         } catch (_: Exception) {
+            return false
         }
+    }
+
+    private fun fileProviderUri(context: Context, file: File): android.net.Uri =
+        androidx.core.content.FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            file,
+        )
+
+    private fun sendShare(context: Context, uri: android.net.Uri, mime: String): Boolean {
+        val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = mime
+            putExtra(android.content.Intent.EXTRA_STREAM, uri)
+            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val chooser = android.content.Intent.createChooser(intent, "分享文件").apply {
+            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(chooser)
+        return true
     }
 }

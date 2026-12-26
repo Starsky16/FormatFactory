@@ -21,7 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
@@ -133,7 +133,7 @@ private fun EmptyHistory() {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(
-            imageVector = Icons.Default.List,
+            imageVector = Icons.AutoMirrored.Filled.List,
             contentDescription = null,
             modifier = Modifier.size(72.dp),
             tint = outline,
@@ -158,6 +158,7 @@ private fun HistoryTile(entry: HistoryEntry, onSnack: (String) -> Unit) {
     val appPrefs: AppPrefs = koinInject()
     val fileStore: FileStore = koinInject()
     val taskQueue: TaskQueue = koinInject()
+    val legacyGate = rememberLegacyStorageGate()
 
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
@@ -189,7 +190,9 @@ private fun HistoryTile(entry: HistoryEntry, onSnack: (String) -> Unit) {
                 if (!File(entry.outputPath).exists()) {
                     onSnack("输出文件已不存在")
                 } else {
-                    ShareHelper.shareFile(context, entry.outputPath)
+                    if (!ShareHelper.shareFile(context, entry.outputPath)) {
+                        onSnack("分享失败")
+                    }
                 }
             }
 
@@ -198,18 +201,20 @@ private fun HistoryTile(entry: HistoryEntry, onSnack: (String) -> Unit) {
                     onSnack("源文件已不存在，无法重试")
                     return
                 }
-                scope.launch {
-                    try {
-                        onSnack(
-                            enqueueRetry(
-                                entry = entry,
-                                appPrefs = appPrefs,
-                                fileStore = fileStore,
-                                taskQueue = taskQueue,
+                legacyGate(appPrefs.settings.value.targetOf(entry.kind)) {
+                    scope.launch {
+                        try {
+                            onSnack(
+                                enqueueRetry(
+                                    entry = entry,
+                                    appPrefs = appPrefs,
+                                    fileStore = fileStore,
+                                    taskQueue = taskQueue,
+                                )
                             )
-                        )
-                    } catch (e: Exception) {
-                        onSnack("重试失败：${e.message ?: e}")
+                        } catch (e: Exception) {
+                            onSnack("重试失败：${e.message ?: e}")
+                        }
                     }
                 }
             }

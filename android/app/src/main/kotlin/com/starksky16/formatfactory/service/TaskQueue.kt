@@ -60,15 +60,20 @@ class TaskQueue(
     /// 已请求取消、但原生实现不支持中途取消的脱壳任务 id（完成时按取消处理）。
     private val cancelRequested = mutableSetOf<String>()
 
+    /// 已经收尾过的任务 id（幂等保护；重试/删除时清除）。
+    private val finishedIds = mutableSetOf<String>()
+
     /// 当前允许并行的任务数（来自设置）。
     private val maxConcurrent: Int
         get() = appPrefs.settings.value.concurrentTasks.coerceIn(1, 8)
 
     /// 通知进度节流：记录上次通知的整百分比。
-    private var lastNotifiedPct = -1
+    /// 按任务 id 存，避免并行任务之间互相覆盖阈值。
+    private val lastNotifiedPct = mutableMapOf<String, Int>()
 
     /// [finishOnFail] 为 false（硬编试跑）失败时暂存的原因，回退软编时参考。
-    private var lastFailMessage: String? = null
+    /// 按任务 id 存，避免并行任务之间串错误信息。
+    private val lastFailMessage = mutableMapOf<String, String>()
 
     /// 通知开关是否开启。
     private fun notifyEnabled(): Boolean = appPrefs.settings.value.notificationsEnabled
@@ -99,6 +104,10 @@ class TaskQueue(
         synchronized(lock) {
             while (active < maxConcurrent) {
                 val queued = _tasks.value.firstOrNull { it.status == TaskStatus.QUEUED } ?: break
+                // 必须在锁内先把状态改成 RUNNING 再异步启动：否则 scope.launch 尚未执行到
+                // runTask 时，下一轮循环（或并发 pump）仍会把这个排队任务再启动一遍，
+                // 导致同一任务被重复执行、同一输出文件被两个 FFmpeg 会话同时写。
+                patch(queued.id) { it.copy(status = TaskStatus.RUNNING, progress = 0.0) }
                 active++
                 scope.launch { runTask(queued) }
             }
@@ -106,10 +115,11 @@ class TaskQueue(
     }
 
     private suspend fun runTask(task: ConvertTask) {
-        patch(task.id) { it.copy(status = TaskStatus.RUNNING, progress = 0.0) }
-
         // 后台通知：开启时启动前台服务并显示初始进度
-        lastNotifiedPct = -1
+        synchronized(lock) {
+            lastNotifiedPct.remove(task.id)
+            lastFailMessage.remove(task.id)
+        }
         if (notifyEnabled()) {
             notifier.start()
             notifyTask(task, 0.0)
@@ -154,11 +164,12 @@ class TaskQueue(
                 return
             }
             // 硬编失败 → 置回 running，用软编两遍重跑（失败原因记进 error 供排查）
+            val failReason = synchronized(lock) { lastFailMessage[task.id] } ?: "未知原因"
             patch(task.id) {
                 it.copy(
                     status = TaskStatus.RUNNING,
                     progress = 0.0,
-                    error = "硬编失败，已自动回退软编：${lastFailMessage ?: "未知原因"}",
+                    error = "硬编失败，已自动回退软编：$failReason",
                 )
             }
             markEncoder(task, "libx264（软件，硬编失败回退）")
@@ -204,7 +215,7 @@ class TaskQueue(
                             if (finishOnFail) {
                                 finish(task, message = message)
                             } else {
-                                lastFailMessage = message
+                                synchronized(lock) { lastFailMessage[task.id] = message }
                             }
                         }
                     }
@@ -221,15 +232,27 @@ class TaskQueue(
                     // 进度通知做节流：每 +2% 才刷新一次
                     if (notifyEnabled()) {
                         val pct = (p * 100).roundToInt()
-                        if (pct >= lastNotifiedPct + 2) {
-                            lastNotifiedPct = pct
+                        val shouldNotify = synchronized(lock) {
+                            val last = lastNotifiedPct[task.id] ?: -1
+                            if (pct >= last + 2) {
+                                lastNotifiedPct[task.id] = pct
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        if (shouldNotify) {
                             scope.launch { notifyTask(task, p) }
                         }
                     }
                 }
             }
             val session = FFmpegKit.executeAsync(command, complete, log, stats)
-            synchronized(lock) { sessions[task.id] = session }
+            // 极快的任务可能在 executeAsync 返回前就已回调完成（complete 里 finish 会尝试
+            // 清 sessions）；这里补登记后若已完成则立即清掉，避免残留已结束的会话。
+            synchronized(lock) {
+                if (!done.isCompleted) sessions[task.id] = session
+            }
         } catch (e: Exception) {
             finish(task, message = "启动 FFmpeg 失败：$e")
             return ExecResult.FAILED
@@ -355,9 +378,16 @@ class TaskQueue(
         message: String? = null,
     ) {
         synchronized(lock) {
+            // 幂等保护：完成回调与调用方路径理论上可能对同一任务各收尾一次，
+            // 重复收尾会把 active 多减一次并提前拉起下一个任务，这里直接忽略第二次。
+            if (!finishedIds.add(task.id)) return
+        }
+        synchronized(lock) {
             active = if (active > 0) active - 1 else 0
             sessions.remove(task.id)
             cancelRequested.remove(task.id)
+            lastNotifiedPct.remove(task.id)
+            lastFailMessage.remove(task.id)
         }
 
         val status = when {
@@ -463,17 +493,22 @@ class TaskQueue(
 
     /// 失败/取消的任务重试（重新排队，清空错误）；脱壳任务还原输出目录语义。
     fun retry(id: String) {
+        synchronized(lock) { finishedIds.remove(id) }
         patch(id) { resetForRetry(it) }
         pump()
     }
 
     /// 从列表删除一个任务（仅供已完成/失败等“不会再跑”的任务使用）。
     fun remove(id: String) {
+        synchronized(lock) { finishedIds.remove(id) }
         _tasks.update { list -> list.filter { it.id != id } }
     }
 
     /// 清空所有“已经结束”的任务。
     fun clearFinished() {
+        synchronized(lock) {
+            _tasks.value.filter { it.status.isFinished }.forEach { finishedIds.remove(it.id) }
+        }
         _tasks.update { list -> list.filter { !it.status.isFinished } }
     }
 

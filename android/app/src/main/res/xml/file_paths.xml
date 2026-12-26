@@ -3,4 +3,7 @@
     <cache-path name="cache" path="." />
     <files-path name="files" path="." />
     <external-files-path name="external_files" path="." />
+    <!-- 默认输出目录 Download/FormatExport 与内建浏览器选的公共存储路径
+         （/storage/emulated/0 下的文件）需要通过 FileProvider 分享。 -->
+    <external-path name="external_storage" path="." />
 </paths>
