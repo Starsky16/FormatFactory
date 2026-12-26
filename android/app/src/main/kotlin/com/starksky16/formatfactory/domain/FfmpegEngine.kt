@@ -1,22 +1,18 @@
 package com.starksky16.formatfactory.domain
 
 import com.antonkarpenko.ffmpegkit.FFmpegKit
-import com.antonkarpenko.ffmpegkit.FFmpegKitConfig
 import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToLong
 
-/// FFmpeg 执行引擎：负责把"任务"翻译成一条 FFmpeg 命令，
-/// 并校验底层 FFmpeg 二进制是否就绪。
+/// FFmpeg 执行引擎：负责把"任务"翻译成一条 FFmpeg 命令。
 ///
 /// 真正"跑起来"的动作在 TaskQueue 里做（串行队列调度），
-/// 这里只负责命令拼装和就绪检查，保持单一职责、好读好测。
+/// 这里只负责命令拼装，保持单一职责、好读好测。
 object FfmpegEngine {
     /// 压缩任务的虚拟 presetId：不是真的格式预设，命令走两遍编码专用构建。
     const val COMPRESS_PRESET_ID = "video_compress"
-
-    private var ready = false
 
     /// 硬编探测结果缓存（首次进压缩页/任务时探测一次）。
     private var hwEncoderOk: Boolean? = null
@@ -27,18 +23,6 @@ object FfmpegEngine {
 
     /// 两遍编码的 passlog 统计文件路径（pass1 写、pass2 读、完成后由队列删除）。
     fun passlogPath(task: ConvertTask): String = "${task.outputPath}.passlog"
-
-    /// 校验 FFmpeg 二进制可用（首次会加载原生库，约 1 秒）。
-    fun ensureReady(): Boolean {
-        if (ready) return true
-        try {
-            val version = FFmpegKitConfig.getFFmpegVersion()
-            ready = !version.isNullOrEmpty()
-        } catch (_: Throwable) {
-            ready = false
-        }
-        return ready
-    }
 
     /// 设备是否支持 MediaCodec H.264 硬件编码（探测一次后缓存）。
     /// 不支持则压缩自动走软编两遍。

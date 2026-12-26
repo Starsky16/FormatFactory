@@ -12,6 +12,7 @@ import android.os.Process
 import android.provider.MediaStore
 import android.webkit.MimeTypeMap
 import androidx.annotation.RequiresApi
+import androidx.core.net.toUri
 import androidx.documentfile.provider.DocumentFile
 import java.io.File
 import java.io.FileInputStream
@@ -120,7 +121,7 @@ class StorageRepository(private val context: Context) {
     /// 把 [srcPath] 文件复制到 [treeUri] 目录下，命名为 [fileName]；返回目标的 content uri，失败返回 null。
     fun copyToTree(treeUri: String, fileName: String, srcPath: String): String? {
         return try {
-            val dir = DocumentFile.fromTreeUri(context, Uri.parse(treeUri))
+            val dir = DocumentFile.fromTreeUri(context, treeUri.toUri())
                 ?: throw IllegalStateException("所选目录已不可访问，请重新选择")
             var target: DocumentFile? = dir.findFile(fileName)
             if (target == null) {
@@ -142,7 +143,7 @@ class StorageRepository(private val context: Context) {
     /// 重新导入会先清掉旧镜像；返回 null 表示失败。
     fun importTree(treeUri: String, destDir: String): ImportResult? {
         return try {
-            val root = DocumentFile.fromTreeUri(context, Uri.parse(treeUri))
+            val root = DocumentFile.fromTreeUri(context, treeUri.toUri())
                 ?: throw IllegalStateException("所选目录已不可访问，请重新选择")
             val dest = File(destDir)
             if (dest.exists()) dest.deleteRecursively()

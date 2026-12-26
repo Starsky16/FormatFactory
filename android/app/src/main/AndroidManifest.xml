@@ -1,6 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- ===== 读取文件方式为“文件管理权限”时使用 ===== -->
+    <!-- Android 10 及以下：经典读写权限（READ 给到 API 32，兼容 Android 9/10 全盘浏览） -->
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+    <!-- Android 11+：所有文件访问（需要用户手动去系统设置开启） -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+
+    <!-- ===== 前台服务：后台转码保活 + 通知进度 ===== -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- Android 15+ 的 mediaProcessing 类型（转码专用）需要 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
+    <!-- Android 13+ 显示通知需要 -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:name=".FormatFactoryApp"
         android:label="格式工厂"
@@ -39,23 +58,4 @@
                 android:resource="@xml/file_paths" />
         </provider>
     </application>
-
-    <!-- ===== 读取文件方式为“文件管理权限”时使用 ===== -->
-    <!-- Android 10 及以下：经典读写权限（READ 给到 API 32，兼容 Android 9/10 全盘浏览） -->
-    <uses-permission
-        android:name="android.permission.READ_EXTERNAL_STORAGE"
-        android:maxSdkVersion="32" />
-    <uses-permission
-        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
-        android:maxSdkVersion="28" />
-    <!-- Android 11+：所有文件访问（需要用户手动去系统设置开启） -->
-    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
-
-    <!-- ===== 前台服务：后台转码保活 + 通知进度 ===== -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-    <!-- Android 15+ 的 mediaProcessing 类型（转码专用）需要 -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROCESSING" />
-    <!-- Android 13+ 显示通知需要 -->
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 </manifest>

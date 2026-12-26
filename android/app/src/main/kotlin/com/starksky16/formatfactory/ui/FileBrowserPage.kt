@@ -3,6 +3,7 @@
 package com.starksky16.formatfactory.ui
 
 import android.content.Context
+import androidx.core.content.edit
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,16 +21,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
@@ -98,7 +101,7 @@ fun FileBrowserPage(
     // ===== 搜索状态 =====
     var searching by remember { mutableStateOf(false) }
     var searchingNow by remember { mutableStateOf(false) }
-    var searchText by remember { mutableStateOf("") }
+    val searchState = rememberTextFieldState()
     var keyword by remember { mutableStateOf("") }
     var hits by remember { mutableStateOf(listOf<SearchHit>()) }
     val focusRequester = remember { FocusRequester() }
@@ -185,7 +188,7 @@ fun FileBrowserPage(
     }
 
     fun persistBookmarks(list: List<String>) {
-        prefs.edit().putStringSet("bookmarks", list.toSet()).apply()
+        prefs.edit { putStringSet("bookmarks", list.toSet()) }
     }
 
     /// 收藏/取消收藏某个目录。
@@ -227,7 +230,7 @@ fun FileBrowserPage(
         searchingNow = false
         keyword = ""
         hits = emptyList()
-        searchText = ""
+        searchState.setTextAndPlaceCursorAtEnd("")
         stack.clear()
         currentPath = path
     }
@@ -267,7 +270,7 @@ fun FileBrowserPage(
         searchingNow = false
         keyword = ""
         hits = emptyList()
-        searchText = ""
+        searchState.setTextAndPlaceCursorAtEnd("")
     }
 
     fun exitSearch() {
@@ -275,11 +278,11 @@ fun FileBrowserPage(
         searchingNow = false
         keyword = ""
         hits = emptyList()
-        searchText = ""
+        searchState.setTextAndPlaceCursorAtEnd("")
     }
 
     fun runSearch() {
-        val kw = searchText.trim()
+        val kw = searchState.text.toString().trim()
         if (kw.isEmpty()) {
             scope.launch {
                 snackbarHostState.showSnackbar("请输入要搜索的关键字")
@@ -361,7 +364,7 @@ fun FileBrowserPage(
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.Default.List, contentDescription = null)
+                        Icon(Icons.AutoMirrored.Filled.List, contentDescription = null)
                         Spacer(Modifier.width(16.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(qp.label)
@@ -423,26 +426,27 @@ fun FileBrowserPage(
                 TopAppBar(
                     navigationIcon = {
                         IconButton(onClick = { exitSearch() }) {
-                            Icon(Icons.Default.ArrowBack, contentDescription = "退出搜索")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "退出搜索")
                         }
                     },
                     title = {
                         BasicTextField(
-                            value = searchText,
-                            onValueChange = { searchText = it },
+                            state = searchState,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .focusRequester(focusRequester),
-                            singleLine = true,
+                            lineLimits = TextFieldLineLimits.SingleLine,
                             textStyle = MaterialTheme.typography.bodyLarge.copy(
                                 color = MaterialTheme.colorScheme.onSurface,
                             ),
                             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(onSearch = { runSearch() }),
-                            decorationBox = { innerTextField ->
+                            onKeyboardAction = {
+                                runSearch()
+                            },
+                            decorator = { innerTextField ->
                                 Box {
-                                    if (searchText.isEmpty()) {
+                                    if (searchState.text.isEmpty()) {
                                         Text(
                                             "在当前目录及子目录中搜索…",
                                             style = MaterialTheme.typography.bodyLarge,
@@ -478,7 +482,7 @@ fun FileBrowserPage(
                             },
                         ) {
                             Icon(
-                                Icons.Default.ArrowBack,
+                                Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = if (currentPath == kStorageRoot) "返回" else "返回上级",
                             )
                         }
@@ -783,7 +787,7 @@ private fun BrowserRootView(
             modifier = Modifier.padding(12.dp),
         )
         BrowserClickableRow(
-            icon = Icons.Default.List,
+            icon = Icons.AutoMirrored.Filled.List,
             title = "主存储 · /storage/emulated/0",
             subtitle = "照片 / 下载 / Music 等默认目录",
             onClick = { onEnter(kPrimaryRoot) },
@@ -791,7 +795,7 @@ private fun BrowserRootView(
         rootDirs.forEach { path ->
             if (path != "/storage/emulated") {
                 BrowserClickableRow(
-                    icon = Icons.Default.List,
+                    icon = Icons.AutoMirrored.Filled.List,
                     title = path,
                     subtitle = null,
                     onClick = { onEnter(path) },
@@ -830,7 +834,7 @@ private fun BrowserFileListView(
         }
         items(dirs, key = { "d:${it.path}" }) { d ->
             BrowserClickableRow(
-                icon = Icons.Default.List,
+                icon = Icons.AutoMirrored.Filled.List,
                 title = d.name,
                 subtitle = null,
                 onClick = { onEnterDir(d.path) },
@@ -846,7 +850,7 @@ private fun BrowserFileListView(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    Icons.Default.List,
+                    Icons.AutoMirrored.Filled.List,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                 )
@@ -919,7 +923,7 @@ private fun BrowserSearchView(
             items(hits, key = { it.path }) { h ->
                 if (h.isDir) {
                     BrowserClickableRow(
-                        icon = Icons.Default.List,
+                        icon = Icons.AutoMirrored.Filled.List,
                         title = h.name,
                         subtitle = h.path,
                         onClick = { onEnterDir(h.path) },
@@ -934,7 +938,7 @@ private fun BrowserSearchView(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
-                            Icons.Default.List,
+                            Icons.AutoMirrored.Filled.List,
                             contentDescription = null,
                             modifier = Modifier.size(20.dp),
                         )

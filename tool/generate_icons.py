@@ -29,6 +29,9 @@ INK = (0x1E, 0x2A, 0x38, 0xFF)
 BG = (0xF1, 0xF3, 0xF7, 0xFF)
 TRANSPARENT = (0, 0, 0, 0)
 
+# 主题图标（monochrome）用的单色填充：系统只取 alpha 形状并按其主题着色
+WHITE_FILL = (0xFF, 0xFF, 0xFF, 0xFF)
+
 # legacy 圆角图可以铺满画布，比自适应前景层再放大一点
 LEGACY_SCALE = 1.25
 
@@ -197,7 +200,7 @@ def offset_poly(pts, half_w, side):
     return out
 
 
-def draw_factory(canvas: Canvas, size: int, k: float, bg_fill):
+def draw_factory(canvas: Canvas, size: int, k: float, bg_fill, ink=INK):
     """在 size×size 画布上按 108dp 坐标绘制厂房，k 为额外缩放系数。
 
     外缘范围 x 26.75~81.25、y 25~80.75（含 6.5 单位线宽），最远点在底部两角
@@ -212,17 +215,19 @@ def draw_factory(canvas: Canvas, size: int, k: float, bg_fill):
     stroke_w = 6.5
     half = stroke_w / 2.0
 
-    # 墙体描边：斜接偏移轮廓外扩填墨、内缩填背景/透明
+    # 墙体描边：外轮廓填墨、内轮廓填背景/透明。
+    # 注意 factory_centerline 的点序是顺时针，偏移函数用的是左法线（朝向内部），
+    # 因此 +1 得到的是**内**收缩轮廓、-1 才是外扩；写反会把墙体整块填掉。
     center = factory_centerline()
-    outer = [to_dev(x, y) for x, y in offset_poly(center, half, +1)]
-    inner = [to_dev(x, y) for x, y in offset_poly(center, half, -1)]
-    canvas.fill_poly(outer, INK)
+    outer = [to_dev(x, y) for x, y in offset_poly(center, half, -1)]
+    inner = [to_dev(x, y) for x, y in offset_poly(center, half, +1)]
+    canvas.fill_poly(outer, ink)
     canvas.fill_poly(inner, bg_fill)
 
     # 两根烟囱，实心（描边会把管腔堵死，必须实心）
     for x0, y0, x1, y1 in [(40, 25, 47.5, 48), (60.5, 31, 68, 48)]:
         poly = [to_dev(x0, y0), to_dev(x1, y0), to_dev(x1, y1), to_dev(x0, y1)]
-        canvas.fill_poly(poly, INK)
+        canvas.fill_poly(poly, ink)
 
     # 厂房内的实心 ⇄：上排向右、下排向左
     arrow_w = 6.5
@@ -237,16 +242,16 @@ def draw_factory(canvas: Canvas, size: int, k: float, bg_fill):
             to_dev(x1, yc + arrow_w / 2),
             to_dev(x0, yc + arrow_w / 2),
         ]
-        canvas.fill_poly(poly, INK)
+        canvas.fill_poly(poly, ink)
 
     horizontal_bar(39.0, 58.5, y_top)
-    canvas.fill_poly([to_dev(69, y_top), to_dev(58.5, y_top - head_half), to_dev(58.5, y_top + head_half)], INK)
+    canvas.fill_poly([to_dev(69, y_top), to_dev(58.5, y_top - head_half), to_dev(58.5, y_top + head_half)], ink)
 
     horizontal_bar(49.5, 69.0, y_bottom)
-    canvas.fill_poly([to_dev(39, y_bottom), to_dev(49.5, y_bottom - head_half), to_dev(49.5, y_bottom + head_half)], INK)
+    canvas.fill_poly([to_dev(39, y_bottom), to_dev(49.5, y_bottom - head_half), to_dev(49.5, y_bottom + head_half)], ink)
 
 
-def render_icon(size: int, legacy: bool) -> bytes:
+def render_icon(size: int, legacy: bool, mono: bool = False) -> bytes:
     canvas = Canvas(size)
     if legacy:
         # 圆角浅灰底（legacy 图标不会被系统遮罩裁切）
@@ -254,6 +259,9 @@ def render_icon(size: int, legacy: bool) -> bytes:
         poly = [((x * SS), (y * SS)) for x, y in rounded_rect_poly(0, 0, size, size, radius)]
         canvas.fill_poly(poly, BG)
         draw_factory(canvas, size, LEGACY_SCALE, BG)
+    elif mono:
+        # 主题图标：透明底上的白色单色剪影，系统按主题着色（只保留 alpha 形状）。
+        draw_factory(canvas, size, 1.0, TRANSPARENT, ink=WHITE_FILL)
     else:
         # 自适应前景层：透明底，图形按 108dp 原始比例
         draw_factory(canvas, size, 1.0, TRANSPARENT)
@@ -268,6 +276,10 @@ def main() -> None:
     for dpi, size in DPI_FOREGROUND:
         data = render_icon(size, legacy=False)
         write_png(os.path.join(root, dpi, "ic_launcher_foreground.png"), size, size, data)
+    # 主题图标（monochrome）复用前景层的透明底剪影，系统按用户主题着色。
+    for dpi, size in DPI_FOREGROUND:
+        data = render_icon(size, legacy=False, mono=True)
+        write_png(os.path.join(root, dpi, "ic_launcher_monochrome.png"), size, size, data)
 
     # 自适应图标资源（values 颜色 + anydpi-v26 xml）
     colors = os.path.join(root, "values", "colors.xml")
@@ -287,6 +299,7 @@ def main() -> None:
             '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
             '    <background android:drawable="@color/ic_launcher_background"/>\n'
             '    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n'
+            '    <monochrome android:drawable="@mipmap/ic_launcher_monochrome"/>\n'
             "</adaptive-icon>\n"
         )
     print(f"图标已生成到 {root}")

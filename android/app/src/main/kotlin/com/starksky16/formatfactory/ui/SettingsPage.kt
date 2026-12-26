@@ -30,8 +30,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -226,7 +226,7 @@ fun SettingsPage(modifier: Modifier = Modifier) {
                 else -> "工作区已经是空的"
             }
             // 清理后重新统计占用（clearWorkspace 已重建空目录）
-            workspaceBytes = dirBytes(fileStore.workspaceRoot())
+            workspaceBytes = withContext(Dispatchers.IO) { dirBytes(fileStore.workspaceRoot()) }
             showSnack(msg)
         }
     }
@@ -253,6 +253,7 @@ fun SettingsPage(modifier: Modifier = Modifier) {
     }
 
     /** 通知开关：Android 13+ 首次开启时申请通知权限（对应 Dart 的 onChanged 逻辑）。 */
+    @android.annotation.SuppressLint("InlinedApi")
     fun toggleNotifications(on: Boolean) {
         if (on && storage.sdkInt >= 33) {
             requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -355,7 +356,7 @@ fun SettingsPage(modifier: Modifier = Modifier) {
                     )
                     HorizontalDivider()
                     SimpleRow(
-                        leading = Icons.Default.List,
+                        leading = Icons.AutoMirrored.Filled.List,
                         title = "内置文件浏览器",
                         subtitle = "可进入 Android/data 等系统选择器打不开的目录（需\"文件管理权限\"）",
                         trailing = if (settings.dirPickerMode == "manage") {
@@ -509,7 +510,7 @@ fun SettingsPage(modifier: Modifier = Modifier) {
                     subtitle = "本项目使用到的开源库与算法参考",
                     trailing = {
                         Icon(
-                            imageVector = Icons.Default.KeyboardArrowRight,
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                             contentDescription = null,
                             tint = scheme.onSurfaceVariant,
                         )
@@ -729,7 +730,7 @@ private fun OutputCard(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Default.List,
+                    imageVector = Icons.AutoMirrored.Filled.List,
                     contentDescription = null,
                     tint = scheme.onSecondaryContainer,
                     modifier = Modifier.size(20.dp),
