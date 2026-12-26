@@ -22,10 +22,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -136,8 +136,9 @@ fun ConvertSettingsPage(
         else -> "保存在你设置的目录；转换完成后可在\"任务\"页分享 / 另存。"
     }
 
-    fun submit() {
-        if (submitting) return
+    val legacyGate = rememberLegacyStorageGate()
+
+    fun doSubmit() {
         submitting = true
         scope.launch {
             val tasks = mutableListOf<ConvertTask>()
@@ -183,6 +184,12 @@ fun ConvertSettingsPage(
         }
     }
 
+    fun submit() {
+        if (submitting) return
+        val target = appPrefs.settings.value.targetOf(kind)
+        legacyGate(target) { doSubmit() }
+    }
+
     BackHandler(onBack = onBack)
 
     val fileOutExt = preset.outExt(ConvertSettings(values)).uppercase()
@@ -193,7 +200,7 @@ fun ConvertSettingsPage(
                 title = { Text("选择输出格式") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "返回")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
                     }
                 },
             )
@@ -454,7 +461,7 @@ private fun FileSummaryCard(files: List<PickedMedia>, outExt: String) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        Icons.Default.List,
+                        Icons.AutoMirrored.Filled.List,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
                     )

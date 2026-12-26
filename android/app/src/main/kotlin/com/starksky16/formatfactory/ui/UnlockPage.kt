@@ -23,7 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PlayArrow
@@ -205,13 +205,12 @@ fun UnlockPage(onDone: (Int) -> Unit, onBack: () -> Unit) {
         }
     }
 
-    /// 把所有待脱壳文件作为任务加入统一队列，返回数量后让首页切到“任务”页。
-    fun enqueueAll() {
-        if (submitting || items.isEmpty()) return
+    val legacyGate = rememberLegacyStorageGate()
+
+    fun doEnqueueAll(target: String) {
         submitting = true
         scope.launch {
             val now = System.currentTimeMillis()
-            val target = appPrefs.settings.value.targetOf(MediaKind.AUDIO)
             val out = withContext(Dispatchers.IO) {
                 fileStore.resolve(MediaKind.AUDIO, target)
             }
@@ -251,6 +250,13 @@ fun UnlockPage(onDone: (Int) -> Unit, onBack: () -> Unit) {
         }
     }
 
+    /// 把所有待脱壳文件作为任务加入统一队列，返回数量后让首页切到“任务”页。
+    fun enqueueAll() {
+        if (submitting || items.isEmpty()) return
+        val target = appPrefs.settings.value.targetOf(MediaKind.AUDIO)
+        legacyGate(target) { doEnqueueAll(target) }
+    }
+
     // 文件管理权限模式：用自建文件浏览器选取。
     if (showBrowser) {
         FileBrowserPage(
@@ -272,7 +278,7 @@ fun UnlockPage(onDone: (Int) -> Unit, onBack: () -> Unit) {
                 title = { Text("音乐脱壳") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "返回")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
                     }
                 },
             )

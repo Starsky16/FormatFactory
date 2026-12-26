@@ -24,7 +24,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -232,14 +232,9 @@ fun CompressionPage(onDone: (Int) -> Unit, onBack: () -> Unit) {
         }
     }
 
-    fun submit() {
-        if (files.isEmpty() || submitting) return
-        val isRemux = mode == "remux"
-        val targetMB = targetText.trim().toIntOrNull()
-        if (!isRemux && (targetMB == null || targetMB <= 0)) {
-            showSnack("请填写目标体积（MB）")
-            return
-        }
+    val legacyGate = rememberLegacyStorageGate()
+
+    fun doSubmit(isRemux: Boolean, targetMB: Int?, target: String) {
         submitting = true
         scope.launch {
             val targetMBValue = targetMB ?: 0
@@ -264,7 +259,6 @@ fun CompressionPage(onDone: (Int) -> Unit, onBack: () -> Unit) {
 
             val tasks = mutableListOf<ConvertTask>()
             val now = System.currentTimeMillis()
-            val target = appPrefs.settings.value.targetOf(MediaKind.VIDEO)
             val claimed = mutableSetOf<String>()
             var warning: String? = null
             for (f in files) {
@@ -317,6 +311,18 @@ fun CompressionPage(onDone: (Int) -> Unit, onBack: () -> Unit) {
         }
     }
 
+    fun submit() {
+        if (files.isEmpty() || submitting) return
+        val isRemux = mode == "remux"
+        val targetMB = targetText.trim().toIntOrNull()
+        if (!isRemux && (targetMB == null || targetMB <= 0)) {
+            showSnack("请填写目标体积（MB）")
+            return
+        }
+        val target = appPrefs.settings.value.targetOf(MediaKind.VIDEO)
+        legacyGate(target) { doSubmit(isRemux, targetMB, target) }
+    }
+
     // 方式二：文件管理权限 + 自建文件浏览器。
     if (showBrowser) {
         FileBrowserPage(
@@ -338,7 +344,7 @@ fun CompressionPage(onDone: (Int) -> Unit, onBack: () -> Unit) {
                 title = { Text("视频压缩") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "返回")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
                     }
                 },
             )

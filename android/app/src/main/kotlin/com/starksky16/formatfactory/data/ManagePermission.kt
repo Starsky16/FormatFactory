@@ -46,6 +46,22 @@ class ManagePermission(
             PackageManager.PERMISSION_GRANTED
     }
 
+    /// Android 10 及以下：是否已持有经典写权限（WRITE_EXTERNAL_STORAGE）。
+    fun hasLegacyWritePermission(): Boolean {
+        return context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
+            PackageManager.PERMISSION_GRANTED
+    }
+
+    /// Android 9 及以下：默认目录（Download/FormatExport）直写需要的经典存储权限
+    /// 是否还没拿到。Android 10 起走 MediaStore，不需要此权限。
+    ///
+    /// 供 UI 在提交任务前决定是否拉起系统权限请求（对应旧版
+    /// `ManagePermission.ensureLegacyStorageForPublicOutput()` 里的 request 行为）。
+    fun needsLegacyStoragePermission(): Boolean {
+        if (storage.sdkInt >= 29) return false
+        return !(hasLegacyStoragePermission() && hasLegacyWritePermission())
+    }
+
     /// Android 10 及以下：把文件写进公共 `Download/` 需要经典存储权限。
     /// Android 11+ 无需此权限：无权限时会退回 MediaStore 导入（见 FileStore）。
     /// 返回是否已可用；**不发起任何权限请求**（UI 层拿到 false 后再走

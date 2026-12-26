@@ -26,10 +26,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
@@ -232,13 +232,11 @@ fun BiliPage(onDone: (Int) -> Unit, onBack: () -> Unit) {
         selected = if (checked) selected + sourceDir else selected - sourceDir
     }
 
-    /// 把勾选的缓存视频加入统一任务队列（走和普通转换一样的后台队列）。
-    fun enqueue() {
-        val picked = items.filter { selected.contains(it.sourceDir) }
-        if (picked.isEmpty() || submitting) return
+    val legacyGate = rememberLegacyStorageGate()
+
+    fun doEnqueue(picked: List<BiliCacheItem>, target: String) {
         submitting = true
         scope.launch {
-            val target = appPrefs.settings.value.outputTarget
             val now = System.currentTimeMillis()
             val reencodeNow = reencode
             val preset =
@@ -293,6 +291,14 @@ fun BiliPage(onDone: (Int) -> Unit, onBack: () -> Unit) {
         }
     }
 
+    /// 把勾选的缓存视频加入统一任务队列（走和普通转换一样的后台队列）。
+    fun enqueue() {
+        val picked = items.filter { selected.contains(it.sourceDir) }
+        if (picked.isEmpty() || submitting) return
+        val target = appPrefs.settings.value.outputTarget
+        legacyGate(target) { doEnqueue(picked, target) }
+    }
+
     // 内建文件浏览器选目录（需要“所有文件访问”权限）
     if (showBrowser) {
         FileBrowserPage(
@@ -320,7 +326,7 @@ fun BiliPage(onDone: (Int) -> Unit, onBack: () -> Unit) {
                 title = { Text("B站缓存转视频") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "返回")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
                     }
                 },
                 actions = {
@@ -503,7 +509,7 @@ private fun BiliEmptyView(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(
-            Icons.Default.List,
+            Icons.AutoMirrored.Filled.List,
             contentDescription = null,
             modifier = Modifier.size(56.dp),
             tint = MaterialTheme.colorScheme.primary,
@@ -531,7 +537,7 @@ private fun BiliEmptyView(
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Default.List, contentDescription = null)
+                    Icon(Icons.AutoMirrored.Filled.List, contentDescription = null)
                     Spacer(Modifier.width(16.dp))
                     Column {
                         Text("读取默认缓存目录")
