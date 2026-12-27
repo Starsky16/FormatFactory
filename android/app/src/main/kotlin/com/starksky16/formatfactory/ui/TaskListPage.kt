@@ -75,8 +75,7 @@ import org.koin.compose.koinInject
 /// 压缩任务的 presetId（与 Dart FfmpegEngine.compressPresetId 一致）。
 private const val COMPRESS_PRESET_ID = "video_compress"
 
-/// 成功状态绿色（与 Dart 版 const Color(0xFF2E7D32) 一致）。
-private val SuccessColor = Color(0xFF2E7D32)
+// 成功状态颜色已改为 FormatFactoryTheme.kt 里的 successColor() composable（深色模式用亮绿）。
 
 /// 任务列表页：显示全部任务、实时进度，支持取消 / 重试 / 分享 / 删除。
 ///
@@ -211,7 +210,7 @@ private fun TaskTile(
     val statusColor = when (status) {
         TaskStatus.QUEUED -> scheme.outline
         TaskStatus.RUNNING -> scheme.primary
-        TaskStatus.SUCCEEDED -> SuccessColor
+        TaskStatus.SUCCEEDED -> successColor()
         TaskStatus.FAILED -> scheme.error
         TaskStatus.CANCELED -> scheme.outline
     }

@@ -84,8 +84,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 
-/// 成功状态绿色（与 Dart 版 const Color(0xFF2E7D32) 一致）。
-private val SuccessColor = Color(0xFF2E7D32)
+// 成功状态颜色已改为 FormatFactoryTheme.kt 里的 successColor() composable（深色模式用亮绿）。
 
 /// 开源许可与致谢正文（原 Dart 版列出的是 Flutter 侧依赖，这里换成 Kotlin/Android 侧实际依赖）。
 private const val LICENSE_TEXT = """本项目以 GPL-3.0 开源（仓库见 README）。
@@ -857,7 +856,7 @@ private fun PermissionCard(
                 Icon(
                     imageVector = if (granted) Icons.Default.Check else Icons.Default.Lock,
                     contentDescription = null,
-                    tint = if (granted) SuccessColor else scheme.error,
+                    tint = if (granted) successColor() else scheme.error,
                     modifier = Modifier.size(22.dp),
                 )
                 Spacer(Modifier.width(10.dp))

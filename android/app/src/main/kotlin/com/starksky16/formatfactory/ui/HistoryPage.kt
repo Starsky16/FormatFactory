@@ -74,7 +74,7 @@ import org.koin.compose.koinInject
 private const val COMPRESS_PRESET_ID = "video_compress"
 
 /// 成功状态绿色（与 Dart 版 const Color(0xFF2E7D32) 一致）。
-private val SuccessColor = Color(0xFF2E7D32)
+// SuccessColor 已改为 FormatFactoryTheme.kt 里的 successColor() composable（深色模式用亮绿）。
 
 /// 转码历史页：展示历史记录，支持 再次转换 / 分享 / 删除。
 ///
@@ -164,7 +164,7 @@ private fun HistoryTile(entry: HistoryEntry, onSnack: (String) -> Unit) {
     val typography = MaterialTheme.typography
     val status = entry.status
     val statusColor = when (status) {
-        TaskStatus.SUCCEEDED -> SuccessColor
+        TaskStatus.SUCCEEDED -> successColor()
         TaskStatus.FAILED -> scheme.error
         TaskStatus.CANCELED -> scheme.outline
         TaskStatus.RUNNING, TaskStatus.QUEUED -> scheme.primary

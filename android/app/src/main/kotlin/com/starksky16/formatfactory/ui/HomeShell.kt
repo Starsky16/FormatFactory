@@ -5,6 +5,7 @@ package com.starksky16.formatfactory.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -217,7 +218,12 @@ private fun HomeView(
     onOpenBili: () -> Unit,
     onOpenCompress: () -> Unit,
 ) {
-    val colors = listOf(
+    // 图标品牌色：深色模式用更亮的变体，避免在深色卡片底上对比度不足
+    val colors = if (isSystemInDarkTheme()) listOf(
+        Color(0xFF7986CB), // 视频 靛蓝（亮）
+        Color(0xFFFF8A65), // 音频 橙（亮）
+        Color(0xFF81C784), // 图片 绿（亮）
+    ) else listOf(
         Color(0xFF3F51B5), // 视频 靛蓝
         Color(0xFFE65100), // 音频 橙
         Color(0xFF2E7D32), // 图片 绿
@@ -286,7 +292,7 @@ private fun HomeView(
                     Icon(
                         Icons.Default.Lock,
                         contentDescription = null,
-                        tint = Color(0xFF8D6E00),
+                        tint = if (isSystemInDarkTheme()) Color(0xFFFFCA28) else Color(0xFF8D6E00),
                         modifier = Modifier.size(28.dp),
                     )
                     Spacer(Modifier.width(16.dp))
@@ -310,7 +316,7 @@ private fun HomeView(
                     Icon(
                         Icons.Default.PlayArrow,
                         contentDescription = null,
-                        tint = Color(0xFF00807D),
+                        tint = if (isSystemInDarkTheme()) Color(0xFF4DB6AC) else Color(0xFF00807D),
                         modifier = Modifier.size(28.dp),
                     )
                     Spacer(Modifier.width(16.dp))
@@ -334,7 +340,7 @@ private fun HomeView(
                     Icon(
                         Icons.AutoMirrored.Filled.List,
                         contentDescription = null,
-                        tint = Color(0xFFD4688A),
+                        tint = if (isSystemInDarkTheme()) Color(0xFFF48FB1) else Color(0xFFD4688A),
                         modifier = Modifier.size(28.dp),
                     )
                     Spacer(Modifier.width(16.dp))
