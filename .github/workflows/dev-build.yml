@@ -29,8 +29,6 @@ jobs:
     # 不用 exit 78：GitHub Actions 里任何非零退出码都记 failure（neutral 是 Azure DevOps 语义），
     # job 级 if 才能真正显示 skipped 且 run 保持绿色（2026-10-05 实证）。
     if: github.event_name != 'push' || contains(github.event.head_commit.message, '[build]')
-    env:
-      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -42,26 +40,11 @@ jobs:
       - name: Resolve dependencies
         run: flutter pub get
 
-      # 与 release-apk.yml 完全一致的签名还原：保证 dev 包与正式包同一签名，
-      # 可以互相覆盖安装（debug 签名与 release 签名互不兼容）。
-      - name: Restore release keystore (skipped when secrets are absent)
-        if: env.HAS_KEYSTORE == 'true'
-        working-directory: android
+      # dev 包一律使用 debug 签名，不还原正式签名材料。
+      # DEV_BUILD=true 让包名追加 .dev 后缀，dev 包成为独立应用，可与正式版并存。
+      - name: Build release-mode APKs (debug signing)
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-        run: |
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-          {
-            echo "storePassword=$KEYSTORE_PASSWORD"
-            echo "keyPassword=$KEY_PASSWORD"
-            echo "keyAlias=$KEY_ALIAS"
-            echo "storeFile=$RUNNER_TEMP/release.jks"
-          } > key.properties
-
-      - name: Build release APKs
+          DEV_BUILD: 'true'
         run: flutter build apk --release --split-per-abi
 
       - name: Publish prerelease dev-build
@@ -77,6 +60,7 @@ jobs:
             echo "- 提交：${GITHUB_SHA::7} $(git log -1 --format=%s)"
             echo "- 构建时间：$(date -u '+%Y-%m-%d %H:%M UTC')"
             echo "- 稳定版请用 [正式 Release](https://github.com/${GITHUB_REPOSITORY}/releases/latest)"
+            echo "- ⚠️ debug 签名 + 包名 .dev 后缀：dev 包是独立应用，可与正式版并存安装（数据互不相通）"
           } > "$RUNNER_TEMP/notes.md"
           gh release create dev-build \
             --target "$GITHUB_SHA" \
