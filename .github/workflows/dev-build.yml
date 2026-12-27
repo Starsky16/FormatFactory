@@ -32,20 +32,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: subosito/flutter-action@v2
+      - uses: actions/setup-java@v4
         with:
-          channel: stable
-          cache: true
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
 
-      - name: Resolve dependencies
-        run: flutter pub get
+      - uses: gradle/actions/setup-gradle@v4
 
       # dev 包一律使用 debug 签名，不还原正式签名材料。
       # DEV_BUILD=true 让包名追加 .dev 后缀，dev 包成为独立应用，可与正式版并存。
       - name: Build release-mode APKs (debug signing)
+        working-directory: android
         env:
           DEV_BUILD: 'true'
-        run: flutter build apk --release --split-per-abi
+        run: ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Collect APKs
+        run: |
+          mkdir -p dist
+          ls -R android/app/build/outputs/apk/release
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            apk="$(find android/app/build/outputs/apk/release -name '*'"$abi"'*.apk' | head -1)"
+            test -n "$apk" || { echo "missing $abi APK"; exit 1; }
+            cp "$apk" "dist/format-factory-dev-build-$abi.apk"
+          done
+          ls -l dist/
 
       - name: Publish prerelease dev-build
         env:
@@ -67,6 +79,6 @@ jobs:
             --prerelease \
             --title "dev 预构建 · ${GITHUB_SHA::7}" \
             --notes-file "$RUNNER_TEMP/notes.md" \
-            build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
-            build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk \
-            build/app/outputs/flutter-apk/app-x86_64-release.apk
+            dist/format-factory-dev-build-arm64-v8a.apk \
+            dist/format-factory-dev-build-armeabi-v7a.apk \
+            dist/format-factory-dev-build-x86_64.apk
